@@ -3,7 +3,7 @@ import {copyFile,cp,mkdir,readdir,readFile,rm,writeFile} from 'node:fs/promises'
 await rm('dist',{recursive:true,force:true});
 await mkdir('dist/server',{recursive:true});
 await mkdir('dist/.openai',{recursive:true});
-await mkdir('dist/migrations',{recursive:true});
+await mkdir('dist/drizzle',{recursive:true});
 const files={};
 for(const entry of await readdir('public',{recursive:true,withFileTypes:true})) {
   if(!entry.isFile()) continue;
@@ -14,4 +14,4 @@ const sources=await Promise.all(['seed.mjs','app.mjs','worker.mjs'].map(path=>re
 const modules=sources.map(source=>source.replace(/^import .*;\n/gm,'').replace(/^export (?=(?:async )?(?:const|function))/gm,''));
 await writeFile('dist/server/index.js', 'const files = '+JSON.stringify(files)+';\n'+modules.join('\n'));
 await copyFile('.openai/hosting.json','dist/.openai/hosting.json');
-await cp('migrations','dist/migrations',{recursive:true});
+await cp('drizzle','dist/drizzle',{recursive:true});
