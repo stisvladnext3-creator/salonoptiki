@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Управление · Салон Оптики</title>
+<link rel="icon" href="/media/favicon.png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/admin.css">
+<script type="module" src="/admin.js"></script>
+</head><body>
+<header class="header"><div class="wrap header-inner"><a class="brand" href="/">Салон Оптики</a><a href="/" class="button">Открыть сайт</a></div></header>
+<main class="wrap page admin">
+<h1>Управление сайтом</h1>
+<div id="status" role="status" aria-live="polite"></div>
+<form id="login" class="panel" hidden>
+  <h2>Вход в админку</h2>
+  <label class="field">Логин<input name="username" autocomplete="username" required></label>
+  <label class="field">Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+  <button class="button primary">Войти</button>
+</form>
+<div id="dashboard" hidden>
+  <div class="actions tabs" aria-label="Разделы управления">
+    <button class="chip" data-tab="catalog">Каталог</button>
+    <button class="chip" data-tab="contacts">Контакты</button>
+    <button class="chip" data-tab="about">О нас</button>
+    <button class="chip" data-tab="reviews">Отзывы</button>
+    <button class="chip" data-tab="password">Пароль</button>
+    <button class="button" id="logout">Выйти</button>
+  </div>
+  <div id="editor"></div>
+  <div class="save-bar" id="save-bar"><button class="button primary" id="publish">Сохранить на сайте</button><span id="draft"></span></div>
+</div>
+</main>
+</body></html>

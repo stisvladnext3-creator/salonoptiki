@@ -1,0 +1,23 @@
+.admin{max-width:1100px}
+.admin h1{font-size:clamp(2.2rem,4.2vw,4rem)}
+.admin h3{margin:0 0 12px;font-size:1.35rem}
+.admin .panel{margin-bottom:14px}
+#login{max-width:450px}
+#login .field,.admin form>.field{margin-bottom:13px}
+#status:not(:empty){padding:12px 15px;border-radius:6px;background:var(--soft);margin:0 0 14px}
+#status[data-error=true]{background:#fae8e2;color:#752d22}
+.tabs{margin-bottom:17px}
+#logout{margin-left:auto}
+.admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-grid .wide{grid-column:1/-1}
+.admin .actions{margin-top:12px}
+.admin .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:11px 0}
+.admin .row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.admin .row .actions{margin:0}
+.admin .check{display:flex;align-items:center;gap:9px}
+.admin input[type=checkbox]{width:17px;height:17px;min-height:0}
+.admin .muted{color:var(--dim)}
+.admin .preview-image{width:min(190px,100%);border-radius:8px;margin-top:8px}
+.save-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg);border-top:1px solid var(--line);padding:12px 0}
+[hidden]{display:none!important}
+@media(max-width:600px){.admin-grid{grid-template-columns:1fr}#logout{margin-left:0}}
