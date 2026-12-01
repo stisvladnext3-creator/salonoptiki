@@ -3,7 +3,7 @@ import {escape as e,formatPrice,photo} from './ui.js';
 const main=document.querySelector('main');
 const dialog=document.querySelector('#detail');
 const route=location.pathname;
-const pages={'/catalog':'Каталог','/photos':'Фото салона','/reviews':'Отзывы','/about':'О нас','/contacts':'Контакты'};
+const pages={'/catalog':'Каталог','/offers':'Акции','/photos':'Фото салона','/reviews':'Отзывы','/about':'О нас','/contacts':'Контакты'};
 const menu=document.querySelector('.menu');
 menu.addEventListener('click',()=>{
   const open=document.querySelector('nav').classList.toggle('is-open');
@@ -29,10 +29,39 @@ const mapRouteLink = contacts => contacts.map ? `<a class="button" href="https:/
 const phoneLink = number => `tel:${number.replace(/[^+\d]/g,'')}`;
 const imageNames={'/media/salon-5.jpg':'Интерьер и витрины салона','/media/salon-1.jpg':'Вход в салон оптики','/media/salon-3.jpg':'Здание салона со стороны улицы','/media/salon-4.jpg':'Фасад салона'};
 
+const revealSelector = '.hero-copy,.section-head,.category,.visit,.page>h1,.product,.photo,.review,.offer-feature,.offer-card,.placeholder';
+const revealObserver = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ? new IntersectionObserver(entries=>{
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('revealed');
+        revealObserver.unobserve(entry.target);
+      }
+    },{threshold:0.1})
+  : null;
+function observeReveal(container) {
+  if (revealObserver) for (const element of container.querySelectorAll(revealSelector)) {
+    if (!element.classList.contains('revealed')) revealObserver.observe(element);
+  }
+}
+function offerFeature(onHome) {
+  return `<section class="offer-feature${onHome?' section':''}"><div class="offer-copy">
+    <h2>${onHome?'Акции салона':'Специальные предложения'}</h2>
+    <p>${onHome?'Узнайте, какие предложения сейчас действуют в салоне.':'Ознакомьтесь с актуальными условиями и уточните наличие в салоне.'}</p>
+    <a class="button" href="${onHome?'/offers':'/contacts'}">${onHome?'Посмотреть акции':'Связаться с салоном'}</a>
+  </div>${photo('/media/offers.webp','Две оправы на тёмно-зелёной подставке',onHome?'loading="lazy"':'fetchpriority="high"')}</section>`;
+}
+function offersPage({offers=[]}) {
+  const active=offers.filter(offer=>offer.visible);
+  const items=active.map(offer=>`<article class="panel offer-card"><h2>${e(offer.title)}</h2><p class="prose">${e(offer.text)}</p></article>`).join('');
+  page('Акции','',offerFeature(false)+`<div class="offer-section">${items
+    ? `<h2>Действующие акции</h2><div class="offer-grid">${items}</div>`
+    : '<div class="placeholder"><h2>Сейчас активных акций нет</h2><p>Загляните сюда позже или посмотрите оправы и линзы в каталоге.</p><a class="button" href="/catalog">Открыть каталог</a></div>'}</div>`);
+}
 function home({categories,products,contacts,gallery}) {
   main.insertAdjacentHTML('beforeend',`<section class="section"><div class="section-head"><h2>Категории каталога</h2><a class="text-link" href="/catalog">Весь каталог</a></div>
     <div class="category-grid">${categories.map(category=>`<a class="category" href="/catalog?category=${encodeURIComponent(category)}">${photo(products.find(p=>p.category===category&&p.image)?.image||'/media/hero.webp','', 'loading="lazy"')}<span>${e(category)}</span></a>`).join('')}</div>
-    </section><section class="section visit"><div><h2>Загляните в салон</h2><p>${e(contacts.address)}</p><a class="button primary" href="/contacts">Контакты и маршрут</a></div>${photo(gallery[0],imageNames[gallery[0]],'loading="lazy"')}</section>`);
+    </section>${offerFeature(true)}<section class="section visit"><div><h2>Загляните в салон</h2><p>${e(contacts.address)}</p><a class="button primary" href="/contacts">Контакты и маршрут</a></div>${photo(gallery[0],imageNames[gallery[0]],'loading="lazy"')}</section>`);
 }
 function contactsPage({contacts}) {
   const org=/^https:\/\/yandex\.ru\/maps\/org\/(?:[^/]+\/)?(\d+)\/?(?:[?#].*)?$/.exec(contacts.map)?.[1];
@@ -62,6 +91,7 @@ function catalog({categories,products}) {
   const order=main.querySelector('#order');
   const list=main.querySelector('.product-grid');
   function render() {
+    if (revealObserver) for (const card of list.querySelectorAll('.product')) revealObserver.unobserve(card);
     const query=search.value.toLocaleLowerCase('ru').trim().split(/\s+/);
     const results=products.filter(p=>{
       const searchable=[p.name,p.category,p.description].join(' ').toLocaleLowerCase('ru');
@@ -79,6 +109,7 @@ function catalog({categories,products}) {
     main.querySelector('.result-meta').textContent='Найдено: '+results.length;
     list.innerHTML=results.map(p=>`<article class="product">${photo(p.image,p.name,'loading="lazy"')}<div class="product-copy"><small>${e(p.category)}</small><h2>${e(p.name)}</h2><p class="price">${e(formatPrice(p))}</p><p>${e(p.description)}</p><button class="button" type="button" data-id="${e(p.id)}">Подробнее</button></div></article>`).join('')
       || '<div class="empty"><p>По заданным условиям ничего не найдено.</p><button class="button" type="button" data-reset>Сбросить фильтры</button></div>';
+    observeReveal(list);
   }
   for(const field of [search,min,max,order])field.addEventListener('input',render);
   main.querySelector('.chips').addEventListener('click',event=>{
@@ -124,9 +155,10 @@ try {
   const data=await response.json();
   document.querySelector('.topline .wrap').innerHTML=`<a href="/contacts">${e(data.contacts.address)}</a>${data.contacts.phone?`<a href="${phoneLink(data.contacts.phone)}">${e(data.contacts.phone)}</a>`:''}`;
   document.querySelector('#footer-contact').textContent=data.contacts.address;
-  ({'/':home,'/catalog':catalog,'/photos':photos,'/reviews':reviews,'/contacts':contactsPage,'/about':about}[route]||home)(data);
+  ({'/':home,'/catalog':catalog,'/offers':offersPage,'/photos':photos,'/reviews':reviews,'/contacts':contactsPage,'/about':about}[route]||home)(data);
 } catch {
   main.insertAdjacentHTML('beforeend','<p class="empty" role="alert">Данные временно недоступны. Обновите страницу через несколько минут.</p>');
 } finally {
   main.removeAttribute('aria-busy');
+  observeReveal(main);
 }

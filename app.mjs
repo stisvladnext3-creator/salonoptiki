@@ -37,7 +37,7 @@ const web = value => value === '' || (line(value,1500) && /^https:\/\/[^\s]+$/i.
 const image = value => web(value) || (line(value,1500) && /^\/media\/[a-zA-Z0-9-]+\.(?:jpg|jpeg|png|webp)$/.test(value));
 const imageData = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 function valid(state) {
-  const {products,categories,contacts,about,reviews} = state ?? {};
+  const {products,categories,contacts,about,reviews,offers=[]} = state ?? {};
   return Array.isArray(categories) && categories.length > 0 && categories.length <= 60 &&
     new Set(categories).size === categories.length && categories.every(c=>line(c,100)&&c.trim()) &&
     Array.isArray(products) && products.length <= 500 && new Set(products.map(p=>p?.id)).size === products.length &&
@@ -47,6 +47,9 @@ function valid(state) {
     contacts && ['address','phone','hours'].every(k=>line(contacts[k],300)) &&
     ['telegram','channel','map'].every(k=>web(contacts[k])) &&
     about && line(about.title)&&line(about.text,5000) &&
+    Array.isArray(offers) && offers.length<=50 && new Set(offers.map(offer=>offer?.id)).size===offers.length &&
+    offers.every(offer=>offer && /^[\w-]{1,80}$/.test(offer.id) && line(offer.title,160) && offer.title.trim() &&
+      line(offer.text,1800) && offer.text.trim() && typeof offer.visible==='boolean') &&
     Array.isArray(reviews)&&reviews.length<=100&&reviews.every(r=>r && line(r.name,100)&&r.name.trim() &&
       line(r.text,2000)&&r.text.trim()&&Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5);
 }
@@ -65,7 +68,9 @@ export function application({store,assets,password,path=defaultPath,trustProxy=f
     if (method === 'GET') {
       if (route === '/api/content') {
         const saved = await store.get('content');
-        return json(saved ? JSON.parse(saved) : initial);
+        if (!saved) return json(initial);
+        const {offers=[], ...content}=JSON.parse(saved);
+        return json({...content,offers:offers.filter(offer=>offer.visible)});
       }
       if (/^\/media\/[a-f0-9]{48}\.webp$/.test(route)) {
         const raw = await store.get('image:'+route);
@@ -76,7 +81,7 @@ export function application({store,assets,password,path=defaultPath,trustProxy=f
         }});
       }
       if (route === path) return assets('/admin.html',{'Cache-Control':'no-store',...adminHeaders});
-      if (['/','/catalog','/photos','/reviews','/contacts','/about'].includes(route)) return assets('/index.html');
+      if (['/','/catalog','/offers','/photos','/reviews','/contacts','/about'].includes(route)) return assets('/index.html');
       if (route !== '/admin.html' && !route.startsWith('/api/') && !route.startsWith(path+'/api/')) return assets(route);
     }
     const prefix = path+'/api/';
@@ -153,7 +158,7 @@ async function revision(raw) {
 }
 export const mime = {
   '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8',
-  '.csv':'text/csv; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'
+  '.csv':'text/csv; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'
 };
 export const staticResponse = (data,type,headers={}) => new Response(data,{headers:{
   'Content-Type':type, 'X-Content-Type-Options':'nosniff',

@@ -11,5 +11,6 @@ export const initial = {
   contacts:{address:'Москва, улица Маршала Тухачевского, 37/21', phone:'+7 985 267-37-37', hours:'', telegram:'https://t.me/optika_mt37', channel:'https://t.me/optikamt37', map:'https://yandex.ru/maps/org/203456653505'},
   about:{title:'Салон оптики на Маршала Тухачевского', text:'У нас можно подобрать оправу, заказать линзы по рецепту и выбрать солнцезащитные очки. В салоне также есть контактные линзы и доступен ремонт очков.'},
   reviews:[],
+  offers:[],
   gallery:['/media/salon-5.jpg','/media/salon-1.jpg','/media/salon-3.jpg','/media/salon-4.jpg']
 };

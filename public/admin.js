@@ -38,7 +38,7 @@ function render() {
   draft(dirty);
   for(const button of dashboard.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',button.dataset.tab===tab);
   document.querySelector('#save-bar').hidden=tab==='password';
-  ({catalog,contacts,about,reviews,password})[tab]();
+  ({catalog,contacts,about,reviews,offers,password})[tab]();
 }
 function catalog() {
   const items=data.products;
@@ -85,6 +85,21 @@ function reviews() {
     ${field('name','Имя', '', 'required maxlength="100"')}${field('rating','Оценка',5,'required type="number" min="1" max="5"')}
     ${area('text','Текст отзыва','',2000)}</div>${applyButton()}</form>`;
 }
+function offers() {
+  const entries=data.offers;
+  const item=entries.find(offer=>offer.id===editing);
+  editor.innerHTML=`<section class="panel"><h2>Акции на сайте</h2>
+    ${entries.map(offer=>`<div class="row"><div><strong>${e(offer.title)}</strong><div class="muted">${offer.visible?'Видна на сайте':'Скрыта'}</div></div>
+      <div class="actions"><button type="button" class="button" data-action="edit-offer" data-id="${e(offer.id)}">Изменить</button>
+      <button type="button" class="button" data-action="delete-offer" data-id="${e(offer.id)}">Удалить</button></div></div>`).join('')||'<p>Акций пока нет.</p>'}
+    </section>
+    <form id="offer" class="panel"><h2>${item?'Редактировать акцию':'Добавить акцию'}</h2><div class="admin-grid">
+      ${field('title','Название',item?.title,'required maxlength="160"')}
+      <label class="check"><input name="visible" type="checkbox" ${item?.visible?'checked':''}> Показывать на сайте</label>
+      ${area('text','Описание, срок и условия',item?.text,1800)}
+    </div>${applyButton()}
+    ${item?'<button type="button" class="button" data-action="cancel-offer">Отмена</button>':''}</form>`;
+}
 function password() {
   editor.innerHTML=`<form id="password" class="panel"><h2>Сменить пароль</h2><div class="admin-grid">
     ${field('current','Текущий пароль','','type="password" autocomplete="current-password" required maxlength="256"')}
@@ -100,6 +115,7 @@ function update(text='Изменения применены к черновик�
 async function load() {
   const result=await request('content');
   data=result.data;
+  data.offers??=[];
   revision=result.revision;
   dirty=false;
   editing=null;
@@ -147,6 +163,13 @@ dashboard.addEventListener('click',event=>{
     editor.querySelector('#product input')?.focus();
   } else if(action==='delete'&&confirm('Удалить позицию из черновика?')) {
     data.products=data.products.filter(p=>p.id!==id);editing=null;update();
+  } else if(action==='edit-offer'||action==='cancel-offer') {
+    editing=action==='edit-offer'?id:null;
+    render();
+    editor.querySelector('#offer input').focus();
+  } else if(action==='delete-offer'&&confirm('Удалить акцию из черновика?')) {
+    data.offers=data.offers.filter(offer=>offer.id!==id);
+    editing=null;update();
   } else if(action==='delete-review'&&confirm('Удалить отзыв из черновика?')) {
     data.reviews.splice(Number(id),1);update();
   } else if(action==='rename'||action==='remove-category') {
@@ -194,6 +217,13 @@ editor.addEventListener('submit',event=>{
       for(const [key,value] of Object.entries(input))input[key]=value.trim();
       if(form.id==='contacts'&&['telegram','channel','map'].some(key=>input[key]&&!/^https:\/\/[^\s]+$/i.test(input[key])))throw Error('Ссылки должны начинаться с https://.');
       data[form.id]=input;update();
+    } else if(form.id==='offer') {
+      if(!input.title.trim()||!input.text.trim())throw Error('Введите название и условия акции.');
+      if(!editing&&data.offers.length>=50)throw Error('Можно добавить до 50 акций.');
+      const item={id:editing||crypto.randomUUID(),title:input.title.trim(),text:input.text.trim(),visible:input.visible==='on'};
+      if(editing)data.offers=data.offers.map(offer=>offer.id===editing?item:offer);
+      else data.offers.push(item);
+      editing=null;update();
     } else if(form.id==='review') {
       if(!input.name.trim()||!input.text.trim()||data.reviews.length>=100)throw Error('Введите имя и текст. В разделе может быть до 100 отзывов.');
       data.reviews.push({name:input.name.trim(),rating:Number(input.rating),text:input.text.trim()});update();
