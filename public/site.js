@@ -28,11 +28,10 @@ const mapLink = contacts => contacts.map ? `<a class="button primary" href="${e(
 const mapRouteLink = contacts => contacts.map ? `<a class="button" href="https://yandex.ru/maps/?mode=routes&amp;rtext=~${encodeURIComponent(contacts.address)}" target="_blank" rel="noopener">Построить маршрут</a>` : '';
 const phoneLink = number => `tel:${number.replace(/[^+\d]/g,'')}`;
 const imageNames={'/media/salon-5.jpg':'Интерьер и витрины салона','/media/salon-1.jpg':'Вход в салон оптики','/media/salon-3.jpg':'Здание салона со стороны улицы','/media/salon-4.jpg':'Фасад салона'};
-const categoryPhotos=['/media/frames.webp','/media/contacts.webp','/media/lenses.webp','/media/computer.webp','/media/sunglasses.webp'];
 
 function home({categories,products,contacts,gallery}) {
   main.insertAdjacentHTML('beforeend',`<section class="section"><div class="section-head"><h2>Категории каталога</h2><a class="text-link" href="/catalog">Весь каталог</a></div>
-    <div class="category-grid">${categories.map((category,index)=>`<a class="category" href="/catalog?category=${encodeURIComponent(category)}">${photo(categoryPhotos[index]||products.find(p=>p.category===category&&p.image)?.image||'/media/hero.webp','', 'loading="lazy"')}<span>${e(category)}</span></a>`).join('')}</div>
+    <div class="category-grid">${categories.map(category=>`<a class="category" href="/catalog?category=${encodeURIComponent(category)}">${photo(products.find(p=>p.category===category&&p.image)?.image||'/media/hero.webp','', 'loading="lazy"')}<span>${e(category)}</span></a>`).join('')}</div>
     </section><section class="section visit"><div><h2>Загляните в салон</h2><p>${e(contacts.address)}</p><a class="button primary" href="/contacts">Контакты и маршрут</a></div>${photo(gallery[0],imageNames[gallery[0]],'loading="lazy"')}</section>`);
 }
 function contactsPage({contacts}) {

@@ -1,4 +1,4 @@
-import {copyFile,mkdir,readdir,readFile,rm,writeFile} from 'node:fs/promises';
+import {copyFile,cp,mkdir,readdir,readFile,rm,writeFile} from 'node:fs/promises';
 
 await rm('dist',{recursive:true,force:true});
 await mkdir('dist/server',{recursive:true});
@@ -14,4 +14,4 @@ const sources=await Promise.all(['seed.mjs','app.mjs','worker.mjs'].map(path=>re
 const modules=sources.map(source=>source.replace(/^import .*;\n/gm,'').replace(/^export (?=(?:async )?(?:const|function))/gm,''));
 await writeFile('dist/server/index.js', 'const files = '+JSON.stringify(files)+';\n'+modules.join('\n'));
 await copyFile('.openai/hosting.json','dist/.openai/hosting.json');
-await copyFile('migrations/0001_store.sql','dist/migrations/0001_store.sql');
+await cp('migrations','dist/migrations',{recursive:true});

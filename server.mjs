@@ -3,8 +3,10 @@ import {Readable} from 'node:stream';
 import {readFile,mkdir} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
+import {parseArgs} from 'node:util';
 import {application,mime,staticResponse} from './app.mjs';
 
+const {values:cli}=parseArgs({options:{host:{type:'string'},port:{type:'string'},strictPort:{type:'boolean'}}});
 const directory=process.env.DATA_DIR || '.data';
 await mkdir(directory,{recursive:true});
 const db=new DatabaseSync(resolve(directory,'optics.sqlite'));
@@ -53,4 +55,4 @@ createServer(async (req,res)=>{
     console.error(error);
     res.writeHead(500).end();
   }
-}).listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('Salon Optiki is ready.'));
+}).listen(Number(cli.port||process.env.PORT||3000),cli.host||'0.0.0.0',()=>console.log('Salon Optiki is ready.'));
