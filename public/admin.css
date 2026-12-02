@@ -21,3 +21,9 @@
 .save-bar{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--bg);border-top:1px solid var(--line);padding:12px 0}
 [hidden]{display:none!important}
 @media(max-width:600px){.admin-grid{grid-template-columns:1fr}#logout{margin-left:0}}
+.offer-summary{display:flex;align-items:center;gap:12px}
+.offer-summary img{width:72px;height:53px;border-radius:6px;flex-shrink:0}
+.offer-image-control{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gallery-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:15px}
+.gallery-editor>div{display:grid;justify-items:start;gap:8px;align-content:start}
+.gallery-editor img{aspect-ratio:4/3;border-radius:8px}

@@ -29,6 +29,7 @@ const mapRouteLink = contacts => contacts.map ? `<a class="button" href="https:/
 const phoneLink = number => `tel:${number.replace(/[^+\d]/g,'')}`;
 const imageNames={'/media/salon-5.jpg':'Интерьер и витрины салона','/media/salon-1.jpg':'Вход в салон оптики','/media/salon-3.jpg':'Здание салона со стороны улицы','/media/salon-4.jpg':'Фасад салона'};
 
+const galleryLabel = (url,index=0) => imageNames[url] || `Фото салона ${index+1}`;
 const revealSelector = '.hero-copy,.section-head,.category,.visit,.page>h1,.product,.photo,.review,.offer-feature,.offer-card,.placeholder';
 const revealObserver = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches
   ? new IntersectionObserver(entries=>{
@@ -53,7 +54,7 @@ function offerFeature(onHome) {
 }
 function offersPage({offers=[]}) {
   const active=offers.filter(offer=>offer.visible);
-  const items=active.map(offer=>`<article class="panel offer-card"><h2>${e(offer.title)}</h2><p class="prose">${e(offer.text)}</p></article>`).join('');
+  const items=active.map(offer=>`<article class="panel offer-card">${photo(offer.image,offer.title,'class="offer-photo" loading="lazy"')}<div class="offer-card-copy"><h2>${e(offer.title)}</h2><p class="prose">${e(offer.text)}</p></div></article>`).join('');
   page('Акции','',offerFeature(false)+`<div class="offer-section">${items
     ? `<h2>Действующие акции</h2><div class="offer-grid">${items}</div>`
     : '<div class="placeholder"><h2>Сейчас активных акций нет</h2><p>Загляните сюда позже или посмотрите оправы и линзы в каталоге.</p><a class="button" href="/catalog">Открыть каталог</a></div>'}</div>`);
@@ -61,13 +62,13 @@ function offersPage({offers=[]}) {
 function home({categories,products,contacts,gallery}) {
   main.insertAdjacentHTML('beforeend',`<section class="section"><div class="section-head"><h2>Категории каталога</h2><a class="text-link" href="/catalog">Весь каталог</a></div>
     <div class="category-grid">${categories.map(category=>`<a class="category" href="/catalog?category=${encodeURIComponent(category)}">${photo(products.find(p=>p.category===category&&p.image)?.image||'/media/hero.webp','', 'loading="lazy"')}<span>${e(category)}</span></a>`).join('')}</div>
-    </section>${offerFeature(true)}<section class="section visit"><div><h2>Загляните в салон</h2><p>${e(contacts.address)}</p><a class="button primary" href="/contacts">Контакты и маршрут</a></div>${photo(gallery[0],imageNames[gallery[0]],'loading="lazy"')}</section>`);
+    </section>${offerFeature(true)}<section class="section visit${gallery.length?'':' visit-text'}"><div><h2>Загляните в салон</h2><p>${e(contacts.address)}</p><p class="prose">${e(contacts.hours)}</p><a class="button primary" href="/contacts">Контакты и маршрут</a></div>${photo(gallery[0],galleryLabel(gallery[0]),'loading="lazy"')}</section>`);
 }
 function contactsPage({contacts}) {
   const org=/^https:\/\/yandex\.ru\/maps\/org\/(?:[^/]+\/)?(\d+)\/?(?:[?#].*)?$/.exec(contacts.map)?.[1];
   page('Контакты','',`<div class="split"><section class="panel"><h2>Салон Оптики</h2><p class="address">${e(contacts.address)}</p>
     ${contacts.phone?`<p><a class="text-link" href="${phoneLink(contacts.phone)}">${e(contacts.phone)}</a></p>`:''}
-    ${contacts.hours?`<p class="prose">${e(contacts.hours)}</p>`:''}
+    <div class="opening-hours" id="hours"><h3>График работы</h3><p class="prose">${e(contacts.hours)}</p></div>
     <div class="actions">${mapLink(contacts)}${mapRouteLink(contacts)}
     ${contacts.telegram?`<a class="button" href="${e(contacts.telegram)}" target="_blank" rel="noopener">Написать в Telegram</a>`:''}
     ${contacts.channel?`<a class="button" href="${e(contacts.channel)}" target="_blank" rel="noopener">Канал в Telegram</a>`:''}</div></section>
@@ -134,12 +135,18 @@ function catalog({categories,products}) {
   render();
 }
 function photos({gallery}) {
-  page('Фото салона','',`<div class="gallery">${gallery.map((url,i)=>`<button class="photo" data-index="${i}" aria-label="Увеличить фото: ${e(imageNames[url])}">${photo(url,imageNames[url],'loading="lazy"')}</button>`).join('')}</div>`);
+  if (!gallery.length) {
+    page('Фото салона','','<p class="placeholder">Фотографии салона появятся здесь.</p>');
+    return;
+  }
+  page('Фото салона','',`<div class="gallery">${gallery.map((url,i)=>`<button class="photo" type="button" data-index="${i}" aria-label="Увеличить фото: ${e(galleryLabel(url,i))}">${photo(url,galleryLabel(url,i),'loading="lazy"')}</button>`).join('')}</div>`);
   main.querySelector('.gallery').addEventListener('click',event=>{
     const button=event.target.closest('[data-index]');
     if(!button)return;
-    const url=gallery[Number(button.dataset.index)];
-    openDetail(photo(url,imageNames[url]),imageNames[url]);
+    const index=Number(button.dataset.index);
+    const url=gallery[index];
+    const label=galleryLabel(url,index);
+    openDetail(photo(url,label),label);
   });
 }
 function reviews({reviews,contacts}) {
@@ -147,15 +154,17 @@ function reviews({reviews,contacts}) {
     `<section class="placeholder"><h2>Отзывы с Яндекс Карт</h2><p>Здесь появятся отзывы о салоне. Их уже можно прочитать в карточке организации.</p>${mapLink(contacts)}</section>`);
 }
 function about({about, gallery}) {
-  page(about.title||'О нас','',`<div class="split"><section class="panel"><p class="prose">${e(about.text)}</p><a href="/contacts" class="button primary">Адрес салона</a></section><div class="photo">${photo(gallery[0],imageNames[gallery[0]])}</div></div>`);
+  page(about.title||'О нас','',`<div class="${gallery.length?'split':''}"><section class="panel"><p class="prose">${e(about.text)}</p><a href="/contacts" class="button primary">Адрес салона</a></section>${gallery[0]?`<div class="photo">${photo(gallery[0],galleryLabel(gallery[0]))}</div>`:''}</div>`);
 }
 try {
   const response=await fetch('/api/content');
   if(!response.ok)throw Error();
   const data=await response.json();
-  document.querySelector('.topline .wrap').innerHTML=`<a href="/contacts">${e(data.contacts.address)}</a>${data.contacts.phone?`<a href="${phoneLink(data.contacts.phone)}">${e(data.contacts.phone)}</a>`:''}`;
+  document.querySelector('.topline .wrap').innerHTML=`<a class="top-address" href="/contacts">${e(data.contacts.address)}</a><a class="top-hours" href="/contacts#hours">${e(data.contacts.hours.replace(/\s*\n\s*/g,' · '))}</a>${data.contacts.phone?`<a class="top-phone" href="${phoneLink(data.contacts.phone)}">${e(data.contacts.phone)}</a>`:''}`;
   document.querySelector('#footer-contact').textContent=data.contacts.address;
+  document.querySelector('#footer-hours').textContent=data.contacts.hours;
   ({'/':home,'/catalog':catalog,'/offers':offersPage,'/photos':photos,'/reviews':reviews,'/contacts':contactsPage,'/about':about}[route]||home)(data);
+  if (route==='/contacts' && location.hash==='#hours') document.querySelector('#hours').scrollIntoView();
 } catch {
   main.insertAdjacentHTML('beforeend','<p class="empty" role="alert">Данные временно недоступны. Обновите страницу через несколько минут.</p>');
 } finally {

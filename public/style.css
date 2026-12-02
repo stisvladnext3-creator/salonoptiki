@@ -106,7 +106,7 @@ dialog img{max-height:58vh;object-fit:contain;background:var(--soft)}
 .detail-copy{padding:24px}
 @media(max-width:1140px){.hero-copy{padding:42px}.header-action{display:none}.wrap{width:calc(100% - 64px)}}
 @media(max-width:820px){.wrap{width:calc(100% - 36px)}.header-inner{gap:12px;min-height:70px;flex-wrap:wrap}.menu{display:block;border:1px solid var(--line);border-radius:5px;padding:6px 11px;background:transparent;color:var(--ink)}nav{display:none;flex-basis:100%;padding-bottom:12px;flex-wrap:wrap}nav.is-open{display:flex}.hero{margin-top:22px;min-height:0}.hero-copy{padding:28px}.hero-image{min-height:320px}.category-grid{grid-template-columns:repeat(3,1fr)}.product-grid,.gallery,.review-grid{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.page{padding-block:36px 45px}}
-@media(max-width:560px){.topline .wrap{font-size:.76rem}.topline .wrap>a:first-child{max-width:58%}.topline a:last-child{white-space:nowrap}.hero,.visit,.split{grid-template-columns:1fr}.hero-image{min-height:240px}.hero-copy{padding:30px 21px}.hero h1{font-size:clamp(2.6rem,10vw,3.7rem)}.hero-text{margin-bottom:20px}.section{margin-block:38px 48px}.category-grid{grid-template-columns:repeat(2,1fr)}.category span{font-size:1rem;padding:10px}.section-head{align-items:start}.section-head .text-link{white-space:normal;text-align:right}.product-grid{grid-template-columns:1fr}.product-copy,.review,.panel{padding:17px}.review-grid{grid-template-columns:1fr}.footer-inner{padding-block:22px;display:grid;gap:8px}.wrap{width:calc(100% - 28px)}}
+@media(max-width:560px){.topline .wrap{font-size:.76rem}.topline a:last-child{white-space:nowrap}.hero,.visit,.split{grid-template-columns:1fr}.hero-image{min-height:240px}.hero-copy{padding:30px 21px}.hero h1{font-size:clamp(2.6rem,10vw,3.7rem)}.hero-text{margin-bottom:20px}.section{margin-block:38px 48px}.category-grid{grid-template-columns:repeat(2,1fr)}.category span{font-size:1rem;padding:10px}.section-head{align-items:start}.section-head .text-link{white-space:normal;text-align:right}.product-grid{grid-template-columns:1fr}.product-copy,.review,.panel{padding:17px}.review-grid{grid-template-columns:1fr}.footer-inner{padding-block:22px;display:grid;gap:8px}.wrap{width:calc(100% - 28px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 
 /* Optical details and editorial typography */
@@ -154,7 +154,7 @@ nav a[href="/offers"]{color:#33543c}
 .offer-copy .button{border-color:#dbe4d3;background:#e2ebdb;color:#203b2c}
 .offer-copy .button:hover{background:#f9f8ef}
 .offer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.offer-card{position:relative;padding:clamp(22px,3vw,34px);border-left:3px solid #7d977b}
+.offer-card{position:relative;padding:0;border-left:3px solid #7d977b}
 .offer-card .prose{overflow-wrap:anywhere}
 .offer-card h2{overflow-wrap:anywhere}
 .offer-section{margin:32px 0 0}
@@ -165,3 +165,19 @@ nav a[href="/offers"]{color:#33543c}
 @media(max-width:880px){.hero h1{font-size:clamp(3.1rem,7.4vw,5.25rem)}}
 @media(max-width:820px){.brand{font-size:1.67rem}}
 @media(max-width:560px){.offer-feature,.offer-grid{grid-template-columns:1fr}.offer-feature img{min-height:0;max-height:250px;aspect-ratio:16/9}.hero h1{font-size:clamp(3.4rem,13vw,4.9rem)}.hero-text{margin-top:21px}.viewfinder{width:63%}}
+
+.topline .wrap{padding-block:5px}
+.top-hours{color:inherit;text-align:center;overflow-wrap:anywhere}
+.top-phone{white-space:nowrap}
+.opening-hours{margin-block:16px 21px;scroll-margin-top:16px}
+.opening-hours h3{margin:0 0 2px;font-family:var(--sans);font-size:.875rem;font-weight:750}
+.opening-hours p,.offer-card-copy p:last-child{margin-bottom:0}
+.visit-text{grid-template-columns:1fr}
+.offer-card-copy{padding:clamp(22px,3vw,34px)}
+.offer-photo{aspect-ratio:16/9;object-fit:contain;background:var(--soft)}
+@media(max-width:640px){
+  .topline .wrap{flex-wrap:wrap;column-gap:12px;row-gap:2px}
+  .topline .wrap>.top-address{flex:1 0 100%}
+  .topline .wrap>.top-hours{text-align:start;white-space:normal}
+  .top-phone{margin-inline-start:auto}
+}

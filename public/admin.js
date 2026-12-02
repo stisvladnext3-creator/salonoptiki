@@ -7,7 +7,10 @@ const status=document.querySelector('#status');
 const editor=document.querySelector('#editor');
 const publish=document.querySelector('#publish');
 const api=location.pathname+'/api/';
-let data,revision,tab='catalog',dirty=false,editing=null,changedForm=false;
+const photoTypes=['image/jpeg','image/png','image/webp'];
+const photoLimit=600000;
+const galleryLimit=100;
+let data,revision,tab='catalog',dirty=false,editing=null,changedForm=false,uploading=false;
 function message(text,error=false) {
   status.textContent=text;
   status.dataset.error=error;
@@ -21,7 +24,7 @@ async function request(action,method='GET',payload) {
 }
 function draft(value) {
   dirty=value;
-  publish.disabled=!dirty||changedForm;
+  publish.disabled=!dirty||changedForm||uploading;
   document.querySelector('#draft').textContent=changedForm?'Сначала примените изменения в форме.':dirty?'Есть неопубликованные изменения.':'Все изменения сохранены.';
 }
 function field(name,label,value='',attrs='') {
@@ -32,13 +35,16 @@ function area(name,label,value='',limit=1200) {
 }
 function applyButton() {return '<div class="actions"><button class="button primary">Применить к черновику</button></div>';}
 function dataForm(form) {return Object.fromEntries(new FormData(form));}
-function allowLeave() {return !changedForm||confirm('Закрыть форму и отменить изменения в ней?');}
+function allowLeave() {return !uploading&&(!changedForm||confirm('Закрыть форму и отменить изменения в ней?'));}
 function render() {
   changedForm=false;
   draft(dirty);
   for(const button of dashboard.querySelectorAll('[data-tab]'))button.setAttribute('aria-pressed',button.dataset.tab===tab);
   document.querySelector('#save-bar').hidden=tab==='password';
-  ({catalog,contacts,about,reviews,offers,password})[tab]();
+  ({catalog,contacts,about,reviews,offers,gallery,password})[tab]();
+}
+function uploadField({album=false}={}) {
+  return `<label class="field">${album?'Выбрать фотографии':'Загрузить фото'}<input type="file" accept="${photoTypes.join(',')}" ${album?'name="photos" multiple required':'id="upload"'}></label>`;
 }
 function catalog() {
   const items=data.products;
@@ -51,7 +57,7 @@ function catalog() {
       <label class="check"><input name="from" type="checkbox" ${p.from?'checked':''}> Указать цену «от»</label>
       ${area('description','Описание',p.description)}
       ${field('image','Фото — ссылка HTTPS или путь загруженного фото',p.image,'maxlength="1500"')}
-      <label class="field">Загрузить фото<input type="file" id="upload" accept="image/jpeg,image/png,image/webp"></label>
+      ${uploadField()}
     </div><div id="preview-image" class="preview-image">${photo(p.image,'Фото позиции')}</div>
     <div class="actions"><button class="button primary">Применить к черновику</button><button type="button" class="button" data-action="cancel">Отмена</button></div></form>`:''}
     <section class="panel"><div class="section-head"><h2>Позиции каталога</h2><button class="button primary" type="button" data-action="new">Добавить позицию</button></div>
@@ -69,7 +75,7 @@ function contacts() {
   const c=data.contacts;
   editor.innerHTML=`<form id="contacts" class="panel"><h2>Контактная информация</h2><div class="admin-grid">
     ${field('address','Адрес',c.address,'maxlength="300"')}${field('phone','Телефон',c.phone,'type="tel" maxlength="300"')}
-    ${area('hours','Часы работы',c.hours,300)}
+    <label class="field wide">График работы<textarea name="hours" rows="3" maxlength="300" required>${e(c.hours)}</textarea></label>
     ${field('telegram','Ссылка для сообщений в Telegram',c.telegram,'type="url" maxlength="1500"')}
     ${field('channel','Ссылка на канал Telegram',c.channel,'type="url" maxlength="1500"')}
     ${field('map','Ссылка на Яндекс Карты',c.map,'type="url" maxlength="1500"')}
@@ -89,7 +95,7 @@ function offers() {
   const entries=data.offers;
   const item=entries.find(offer=>offer.id===editing);
   editor.innerHTML=`<section class="panel"><h2>Акции на сайте</h2>
-    ${entries.map(offer=>`<div class="row"><div><strong>${e(offer.title)}</strong><div class="muted">${offer.visible?'Видна на сайте':'Скрыта'}</div></div>
+    ${entries.map(offer=>`<div class="row"><div class="offer-summary">${photo(offer.image,'','loading="lazy"')}<div><strong>${e(offer.title)}</strong><div class="muted">${offer.visible?'Видна на сайте':'Скрыта'}</div></div></div>
       <div class="actions"><button type="button" class="button" data-action="edit-offer" data-id="${e(offer.id)}">Изменить</button>
       <button type="button" class="button" data-action="delete-offer" data-id="${e(offer.id)}">Удалить</button></div></div>`).join('')||'<p>Акций пока нет.</p>'}
     </section>
@@ -97,8 +103,28 @@ function offers() {
       ${field('title','Название',item?.title,'required maxlength="160"')}
       <label class="check"><input name="visible" type="checkbox" ${item?.visible?'checked':''}> Показывать на сайте</label>
       ${area('text','Описание, срок и условия',item?.text,1800)}
+      ${uploadField()}
+      <input type="hidden" name="image" value="${e(item?.image)}">
+    </div>
+    <div class="offer-image-control" ${item?.image?'':'hidden'}>
+      <div id="preview-image" class="preview-image">${photo(item?.image,'Фото акции')}</div>
+      <button type="button" class="button" data-action="clear-offer-photo">Убрать фото</button>
     </div>${applyButton()}
     ${item?'<button type="button" class="button" data-action="cancel-offer">Отмена</button>':''}</form>`;
+}
+function gallery() {
+  editor.innerHTML=`
+    <form id="gallery" class="panel"><h2>Загрузка в альбом</h2>
+      <p>Выберите одну или несколько фотографий в формате JPG, PNG или WebP.</p>
+      ${uploadField({album:true})}
+      <div class="actions"><button class="button primary">Загрузить в черновик</button></div>
+    </form>
+    <section class="panel"><h2>Фото салона</h2>
+      ${data.gallery.length?`<div class="gallery-editor">${data.gallery.map((url,index)=>`<div>
+        ${photo(url,'Фото салона '+(index+1),'loading="lazy"')}
+        <button type="button" class="button" data-action="delete-gallery-photo" data-id="${index}" aria-label="Удалить фото ${index+1}">Удалить</button>
+      </div>`).join('')}</div>`:'<p>Альбом пуст.</p>'}
+    </section>`;
 }
 function password() {
   editor.innerHTML=`<form id="password" class="panel"><h2>Сменить пароль</h2><div class="admin-grid">
@@ -149,7 +175,16 @@ dashboard.addEventListener('input',event=>{
 });
 dashboard.addEventListener('click',event=>{
   const button=event.target.closest('button');
-  if(!button)return;
+  if(!button||uploading)return;
+  if(button.dataset.action==='clear-offer-photo') {
+    const form=button.form;
+    form.elements.image.value='';
+    form.querySelector('#preview-image').replaceChildren();
+    form.querySelector('.offer-image-control').hidden=true;
+    form.querySelector('#upload').focus();
+    changedForm=true;draft(dirty);
+    return;
+  }
   if(button.dataset.tab) {
     if(!allowLeave())return;
     tab=button.dataset.tab;editing=null;render();
@@ -170,6 +205,8 @@ dashboard.addEventListener('click',event=>{
   } else if(action==='delete-offer'&&confirm('Удалить акцию из черновика?')) {
     data.offers=data.offers.filter(offer=>offer.id!==id);
     editing=null;update();
+  } else if(action==='delete-gallery-photo'&&confirm('Убрать это фото из альбома?')) {
+    data.gallery.splice(Number(id),1);update();
   } else if(action==='delete-review'&&confirm('Удалить отзыв из черновика?')) {
     data.reviews.splice(Number(id),1);update();
   } else if(action==='rename'||action==='remove-category') {
@@ -196,10 +233,13 @@ dashboard.addEventListener('click',event=>{
 });
 editor.addEventListener('submit',event=>{
   event.preventDefault();
+  if(uploading)return;
   const form=event.target;
   const input=dataForm(form);
   handle(form,async()=>{
-    if(form.id==='product') {
+    if(form.id==='gallery') {
+      await uploadGallery(form);
+    } else if(form.id==='product') {
       const image=input.image.trim();
       if(image&&!/^https:\/\/[^\s]+$/i.test(image)&&!/^\/media\/[a-zA-Z0-9-]+\.(jpg|jpeg|png|webp)$/.test(image))throw Error('Введите HTTPS-ссылку на фото или загрузите файл.');
       const item={id:editing==='new'?crypto.randomUUID():editing,name:input.name.trim(),category:input.category,price:input.price===''?null:Number(input.price),from:input.from==='on',description:input.description.trim(),image};
@@ -216,11 +256,12 @@ editor.addEventListener('submit',event=>{
     } else if(form.id==='contacts'||form.id==='about') {
       for(const [key,value] of Object.entries(input))input[key]=value.trim();
       if(form.id==='contacts'&&['telegram','channel','map'].some(key=>input[key]&&!/^https:\/\/[^\s]+$/i.test(input[key])))throw Error('Ссылки должны начинаться с https://.');
+      if(form.id==='contacts'&&!input.hours)throw Error('Укажите график работы.');
       data[form.id]=input;update();
     } else if(form.id==='offer') {
       if(!input.title.trim()||!input.text.trim())throw Error('Введите название и условия акции.');
       if(!editing&&data.offers.length>=50)throw Error('Можно добавить до 50 акций.');
-      const item={id:editing||crypto.randomUUID(),title:input.title.trim(),text:input.text.trim(),visible:input.visible==='on'};
+      const item={id:editing||crypto.randomUUID(),title:input.title.trim(),text:input.text.trim(),visible:input.visible==='on',image:input.image};
       if(editing)data.offers=data.offers.map(offer=>offer.id===editing?item:offer);
       else data.offers.push(item);
       editing=null;update();
@@ -246,23 +287,85 @@ editor.addEventListener('submit',event=>{
     }
   });
 });
-editor.addEventListener('change',event=>{
-  if(event.target.id!=='upload'||!event.target.files.length)return;
-  const file=event.target.files[0];
-  const form=event.target.form;
-  handle(form,async()=>{
-    if(file.size>600000||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Выберите JPG, PNG или WebP до 600 КБ.');
-    const image=await new Promise((resolve,reject)=>{
-      const reader=new FileReader();
-      reader.addEventListener('load',()=>resolve(reader.result));
-      reader.addEventListener('error',()=>reject(Error('Не удалось прочитать фото.')));
-      reader.readAsDataURL(file);
-    });
-    const result=await request('photo','POST',{image});
-    form.elements.image.value=result.path;
-    form.querySelector('#preview-image').innerHTML=photo(result.path,'Фото позиции');
-    changedForm=true;draft(dirty);message('Фото загружено. Примените изменения к черновику.');
+async function uploadPhoto(file) {
+  if(!photoTypes.includes(file.type)||file.size>25000000) throw Error('Выберите JPG, PNG или WebP размером до 25 МБ.');
+  let blob=file;
+  if(file.size>photoLimit) {
+    const bitmap=await createImageBitmap(file).catch(()=>{throw Error('Не удалось открыть выбранное фото.');});
+    try {
+      const canvas=document.createElement('canvas');
+      const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+      for(const quality of [0.85,0.70,0.55]) {
+        blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));
+        if(blob&&blob.size<=photoLimit) break;
+      }
+    } finally {bitmap.close();}
+    if(!blob||blob.size>photoLimit) throw Error('Не удалось уменьшить фото до 600 КБ.');
+  }
+  const image=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.addEventListener('load',()=>resolve(reader.result));
+    reader.addEventListener('error',()=>reject(Error('Не удалось прочитать фото.')));
+    reader.readAsDataURL(blob);
   });
+  const result=await request('photo','POST',{image});
+  return result.path;
+}
+async function duringUpload(input,operation) {
+  uploading=true;
+  input.disabled=true;
+  draft(dirty);
+  try {await operation();}
+  finally {
+    uploading=false;
+    input.disabled=false;
+    draft(dirty);
+  }
+}
+async function uploadGallery(form) {
+  const input=form.elements.photos;
+  const files=[...input.files];
+  if(!files.length)return;
+  if(data.gallery.length+files.length>galleryLimit) throw Error('В альбоме может быть до 100 фотографий.');
+  await duringUpload(input,async()=>{
+    let added=0;
+    const errors=[];
+    try {
+      for(const [index,file] of files.entries()) {
+        message('Загрузка фото '+(index+1)+' из '+files.length+'…');
+        try {
+          data.gallery.push(await uploadPhoto(file));
+          added++;
+          dirty=true;
+        } catch(error) {
+          if(error.status===401) throw error;
+          errors.push(file.name+' — '+error.message);
+        }
+      }
+    } finally {
+      if(added) render();
+    }
+    const summary=added?'Фото добавлено в черновик: '+added+'.':'Фотографии не добавлены.';
+    message([summary,...errors].join(' '),Boolean(errors.length));
+  });
+}
+editor.addEventListener('change',event=>{
+  const input=event.target;
+  if(input.id!=='upload'||!input.files.length||uploading)return;
+  const file=input.files[0];
+  const form=input.form;
+  handle(form,()=>duringUpload(input,async()=>{
+    message('Загружаем фото…');
+    form.elements.image.value=await uploadPhoto(file);
+    form.querySelector('#preview-image').innerHTML=photo(form.elements.image.value,form.id==='offer'?'Фото акции':'Фото позиции');
+    const control=form.querySelector('.offer-image-control');
+    if(control)control.hidden=false;
+    input.value='';
+    changedForm=true;message('Фото загружено. Примените изменения к черновику.');
+  }));
 });
 publish.addEventListener('click',()=>{
   publish.disabled=true;
@@ -270,13 +373,14 @@ publish.addEventListener('click',()=>{
     const result=await request('content','PUT',{data,revision});
     revision=result.revision;
     draft(false);message('Изменения опубликованы на сайте.');
-  }).finally(()=>{publish.disabled=!dirty||changedForm;});
+  }).finally(()=>{publish.disabled=!dirty||changedForm||uploading;});
 });
 document.querySelector('#logout').addEventListener('click',()=>{
+  if(uploading)return;
   if((dirty||changedForm)&&!confirm('Выйти без сохранения черновика?'))return;
   handle(dashboard,async()=>{await request('logout','POST');showLogin();message('Вы вышли из админки.');});
 });
-window.addEventListener('beforeunload',event=>{if(dirty||changedForm)event.preventDefault();});
+window.addEventListener('beforeunload',event=>{if(dirty||changedForm||uploading)event.preventDefault();});
 try {await load();}
 catch(error) {
   showLogin();

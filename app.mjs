@@ -1,4 +1,4 @@
-import {initial} from './seed.mjs';
+import {defaultHours,initial} from './seed.mjs';
 
 export const defaultPath = '/atelier/console-mt37-8c4f7e219b';
 const encoder = new TextEncoder();
@@ -36,8 +36,17 @@ const line = (value,max=200) => typeof value === 'string' && value.length <= max
 const web = value => value === '' || (line(value,1500) && /^https:\/\/[^\s]+$/i.test(value));
 const image = value => web(value) || (line(value,1500) && /^\/media\/[a-zA-Z0-9-]+\.(?:jpg|jpeg|png|webp)$/.test(value));
 const imageData = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+function readContent(raw) {
+  if (!raw) return initial;
+  const content = JSON.parse(raw);
+  return {
+    ...content,
+    gallery:content.gallery ?? initial.gallery,
+    contacts:{...content.contacts,hours:content.contacts.hours?.trim() || defaultHours}
+  };
+}
 function valid(state) {
-  const {products,categories,contacts,about,reviews,offers=[]} = state ?? {};
+  const {products,categories,contacts,about,reviews,offers=[],gallery=initial.gallery} = state ?? {};
   return Array.isArray(categories) && categories.length > 0 && categories.length <= 60 &&
     new Set(categories).size === categories.length && categories.every(c=>line(c,100)&&c.trim()) &&
     Array.isArray(products) && products.length <= 500 && new Set(products.map(p=>p?.id)).size === products.length &&
@@ -47,9 +56,11 @@ function valid(state) {
     contacts && ['address','phone','hours'].every(k=>line(contacts[k],300)) &&
     ['telegram','channel','map'].every(k=>web(contacts[k])) &&
     about && line(about.title)&&line(about.text,5000) &&
+    Array.isArray(gallery) && gallery.length<=100 && gallery.every(url=>url && image(url)) &&
     Array.isArray(offers) && offers.length<=50 && new Set(offers.map(offer=>offer?.id)).size===offers.length &&
     offers.every(offer=>offer && /^[\w-]{1,80}$/.test(offer.id) && line(offer.title,160) && offer.title.trim() &&
-      line(offer.text,1800) && offer.text.trim() && typeof offer.visible==='boolean') &&
+      line(offer.text,1800) && offer.text.trim() && typeof offer.visible==='boolean' &&
+      (offer.image===undefined || image(offer.image))) &&
     Array.isArray(reviews)&&reviews.length<=100&&reviews.every(r=>r && line(r.name,100)&&r.name.trim() &&
       line(r.text,2000)&&r.text.trim()&&Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5);
 }
@@ -68,8 +79,7 @@ export function application({store,assets,password,path=defaultPath,trustProxy=f
     if (method === 'GET') {
       if (route === '/api/content') {
         const saved = await store.get('content');
-        if (!saved) return json(initial);
-        const {offers=[], ...content}=JSON.parse(saved);
+        const {offers=[],...content}=readContent(saved);
         return json({...content,offers:offers.filter(offer=>offer.visible)});
       }
       if (/^\/media\/[a-f0-9]{48}\.webp$/.test(route)) {
@@ -120,11 +130,11 @@ export function application({store,assets,password,path=defaultPath,trustProxy=f
       if (action === 'logout' && method === 'POST') return json({ok:true},200,{'Set-Cookie':sessionCookie('',secure,0)});
       if (action === 'content' && method === 'GET') {
         const raw = await store.get('content');
-        return json({data:raw?JSON.parse(raw):initial,revision:await revision(raw)});
+        return json({data:readContent(raw),revision:await revision(raw)});
       }
       if (action === 'content' && method === 'PUT') {
         const input = await body(request);
-        if (!valid(input.data)) return json({error:'Проверьте поля и категории каталога.'},400);
+        if (!valid(input.data)) return json({error:'Проверьте поля каталога, акций, контактов и альбома.'},400);
         const raw = await store.get('content');
         if (input.revision !== await revision(raw) || !await store.cas('content',raw,JSON.stringify(input.data))) {
           return json({error:'Данные изменились. Обновите страницу перед повторным редактированием.'},409);
